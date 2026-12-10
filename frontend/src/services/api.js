@@ -74,3 +74,30 @@ export async function askAssistant(question, analysisSummary) {
   return data;
 }
 
+/**
+ * Send the uploaded file to /api/clean and trigger a cleaned CSV download.
+ */
+export async function downloadCleanedCsv(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(`${API_BASE_URL}/api/clean`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.detail || "Failed to clean dataset.");
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const base = file.name.replace(/\.[^.]+$/, "");
+  link.href = url;
+  link.download = `cleaned_${base}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+

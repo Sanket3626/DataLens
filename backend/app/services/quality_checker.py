@@ -227,3 +227,34 @@ def run_quality_checks(df: pd.DataFrame) -> dict[str, Any]:
         "type_validation": validate_data_types(df),
     }
 
+
+def clean_dataset(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Apply safe, standard data cleaning and return a cleaned copy of the DataFrame:
+    1. Drop exact duplicate rows.
+    2. Fill missing numeric values with median and missing text values with 'Unknown'.
+    3. Cap numeric outliers to IQR bounds [Q1 - 1.5*IQR, Q3 + 1.5*IQR].
+    """
+    cleaned = df.copy()
+    cleaned = cleaned.drop_duplicates().reset_index(drop=True)
+
+    for col in cleaned.columns:
+        if pd.api.types.is_numeric_dtype(cleaned[col]):
+            series = cleaned[col].dropna()
+            if len(series) > 0:
+                median_val = series.median()
+                cleaned[col] = cleaned[col].fillna(median_val)
+
+            if len(series) >= 4:
+                q1 = float(series.quantile(0.25))
+                q3 = float(series.quantile(0.75))
+                iqr = q3 - q1
+                if iqr > 0:
+                    lower = q1 - 1.5 * iqr
+                    upper = q3 + 1.5 * iqr
+                    cleaned[col] = cleaned[col].clip(lower=lower, upper=upper)
+        else:
+            cleaned[col] = cleaned[col].fillna("Unknown")
+
+    return cleaned
+

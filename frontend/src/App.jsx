@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Database, Download, GitCompareArrows, BarChart3, History } from "lucide-react";
-import { analyzeDataset } from "./services/api";
+import { Database, Download, GitCompareArrows, BarChart3, History, Sparkles } from "lucide-react";
+import { analyzeDataset, downloadCleanedCsv } from "./services/api";
 import {
   downloadJsonReport,
   downloadCsvReport,
@@ -19,12 +19,15 @@ import "./App.css";
 export default function App() {
   const [activeTab, setActiveTab] = useState("analyze");
   const [loading, setLoading] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
   const [error, setError] = useState("");
   const [analysis, setAnalysis] = useState(null);
+  const [uploadedFile, setUploadedFile] = useState(null);
 
   const handleFileSelect = async (file) => {
     setLoading(true);
     setError("");
+    setUploadedFile(file);
     try {
       const data = await analyzeDataset(file);
       setAnalysis(data);
@@ -32,6 +35,19 @@ export default function App() {
       setError(err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAutoClean = async () => {
+    if (!uploadedFile || cleaning) return;
+    setCleaning(true);
+    setError("");
+    try {
+      await downloadCleanedCsv(uploadedFile);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCleaning(false);
     }
   };
 
@@ -87,6 +103,14 @@ export default function App() {
                     </span>
                   </div>
                   <div className="download-group">
+                    <button
+                      className="btn-primary"
+                      onClick={handleAutoClean}
+                      disabled={cleaning || !uploadedFile}
+                    >
+                      <Sparkles size={15} />{" "}
+                      {cleaning ? "Cleaning..." : "Download Cleaned CSV"}
+                    </button>
                     <button
                       className="btn-secondary"
                       onClick={() => downloadJsonReport(analysis)}

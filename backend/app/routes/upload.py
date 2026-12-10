@@ -5,9 +5,12 @@ Handles dataset file uploads and returns basic structure + a 5-row preview
 so the user can confirm their data loaded properly.
 """
 
+from io import StringIO
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -15,7 +18,11 @@ from app.database import get_db
 from app.models import AnalysisHistory
 from app.services.ai_assistant import ask_ai_assistant
 from app.services.profiler import profile_dataset
-from app.services.quality_checker import calculate_quality_score, run_quality_checks
+from app.services.quality_checker import (
+    calculate_quality_score,
+    clean_dataset,
+    run_quality_checks,
+)
 from app.services.schema_comparator import compare_schemas
 from app.utils.file_handler import read_uploaded_dataset
 
@@ -121,6 +128,25 @@ class ChatRequest(BaseModel):
 def chat_with_assistant(payload: ChatRequest):
     """Answer user questions about the analyzed dataset using AI or local fallback."""
     return ask_ai_assistant(payload.question, payload.analysis_summary)
+
+
+@router.post("/clean")
+async def auto_clean_dataset(file: UploadFile = File(...)):
+    """Auto-clean duplicates, missing values, and outliers, and return a cleaned CSV."""
+    df, metadata = await read_uploaded_dataset(file)
+    cleaned_df = clean_dataset(df)
+
+    csv_buffer = StringIO()
+    cleaned_df.to_csv(csv_buffer, index=False)
+    csv_buffer.seek(0)
+
+    stem = Path(metadata["filename"]).stem
+    headers = {"Content-Disposition": f'attachment; filename="cleaned_{stem}.csv"'}
+    return StreamingResponse(
+        iter([csv_buffer.getvalue()]),
+        media_type="text/csv",
+        headers=headers,
+    )
 
 
 @router.post("/compare")
