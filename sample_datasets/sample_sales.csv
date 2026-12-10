@@ -1,0 +1,12 @@
+order_id,customer_name,region,units_sold,unit_price,order_date
+1001,Aarav Sharma,West,5,1200.00,2026-01-05
+1002,Priya Patel,North,3,850.50,2026-01-06
+1003,,South,2,499.00,2026-01-07
+1004,Rohan Deshmukh,East,8,1200.00,2026-01-08
+1002,Priya Patel,North,3,850.50,2026-01-06
+1005,Sneha Kulkarni,West,,1500.00,2026-01-09
+1006,Vikram Joshi,North,4,999.00,invalid_date
+1007,Meera Nair,South,150,1200.00,2026-01-11
+1008,Kabir Verma,East,6,750.00,2026-01-12
+1009,Ananya Iyer,West,4,850.50,
+
