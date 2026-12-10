@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Database, Download, GitCompareArrows, BarChart3, History, Sparkles } from "lucide-react";
+import { Database, Download, GitCompareArrows, BarChart3, History, FileCheck2 } from "lucide-react";
 import { analyzeDataset, downloadCleanedCsv } from "./services/api";
 import {
   downloadJsonReport,
@@ -108,7 +108,7 @@ export default function App() {
                       onClick={handleAutoClean}
                       disabled={cleaning || !uploadedFile}
                     >
-                      <Sparkles size={15} />{" "}
+                      <FileCheck2 size={15} />{" "}
                       {cleaning ? "Cleaning..." : "Download Cleaned CSV"}
                     </button>
                     <button
