@@ -99,11 +99,19 @@ def ask_ai_assistant(question: str, analysis_summary: dict[str, Any]) -> dict[st
     _load_dotenv_if_present()
 
     api_key = os.getenv("AI_API_KEY", "").strip()
-    base_url = os.getenv(
-        "AI_BASE_URL",
-        "https://api.groq.com/openai/v1/chat/completions",
-    ).strip()
-    model = os.getenv("AI_MODEL", "llama-3.3-70b-versatile").strip()
+    env_base_url = os.getenv("AI_BASE_URL", "").strip()
+    env_model = os.getenv("AI_MODEL", "").strip()
+
+    # Auto-detect OpenRouter vs Groq if AI_BASE_URL / AI_MODEL aren't explicitly set
+    if env_base_url:
+        base_url = env_base_url
+        model = env_model or "llama-3.3-70b-versatile"
+    elif api_key.startswith("sk-or-"):
+        base_url = "https://openrouter.ai/api/v1/chat/completions"
+        model = env_model or "meta-llama/llama-3.3-70b-instruct:free"
+    else:
+        base_url = "https://api.groq.com/openai/v1/chat/completions"
+        model = env_model or "llama-3.3-70b-versatile"
 
     # Local Ollama doesn't require an API key when AI_BASE_URL points to localhost
     is_local_ollama = "localhost" in base_url or "127.0.0.1" in base_url
@@ -132,7 +140,12 @@ def ask_ai_assistant(question: str, analysis_summary: dict[str, Any]) -> dict[st
         ],
     }
 
-    headers = {"Content-Type": "application/json"}
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        # Custom User-Agent prevents Cloudflare WAF from blocking Python-urllib
+        "User-Agent": "DataLens/1.0",
+    }
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
 
@@ -148,6 +161,11 @@ def ask_ai_assistant(question: str, analysis_summary: dict[str, Any]) -> dict[st
             body = json.loads(resp.read().decode("utf-8"))
             reply_text = body["choices"][0]["message"]["content"].strip()
             return {"reply": reply_text, "provider": model}
+    except urllib.error.HTTPError as exc:
+        return {
+            "reply": _local_fallback_reply(question, analysis_summary),
+            "provider": f"local-fallback (HTTP {exc.code})",
+        }
     except (urllib.error.URLError, KeyError, IndexError, TimeoutError):
         return {
             "reply": _local_fallback_reply(question, analysis_summary),
